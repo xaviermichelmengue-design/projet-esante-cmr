@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # Base de données PostgreSQL pour les services transactionnels
+  postgres:
+    image: postgres:15
+    container_name: esante-postgres
+    environment:
+      POSTGRES_DB: esante_cmr
+      POSTGRES_USER: esante_user
+      POSTGRES_PASSWORD: esante_password
+    ports:
+      - "5433:5432"  # Changé de 5432 à 5433
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - esante-network
+
+  # MongoDB pour les services analytiques
+  mongodb:
+    image: mongo:6
+    container_name: esante-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: mongopassword
+    ports:
+      - "27018:27017"  # Changé de 27017 à 27018
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - esante-network
+
+  # RabbitMQ pour la messagerie
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: esante-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5673:5672"    # Changé de 5672 à 5673
+      - "15673:15672"  # Changé de 15672 à 15673
+    networks:
+      - esante-network
+
+  # Redis pour le cache
+  redis:
+    image: redis:7-alpine
+    container_name: esante-redis
+    ports:
+      - "6380:6379"  # Changé de 6379 à 6380
+    networks:
+      - esante-network
+
+volumes:
+  postgres_data:
+  mongodb_data:
+
+networks:
+  esante-network:
+    driver: bridge

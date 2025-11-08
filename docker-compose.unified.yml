@@ -1,0 +1,133 @@
+version: '3.8'
+services:
+  # Base de données
+  mongo-db:
+    container_name: esante-mongo
+    environment:
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_ROOT_USERNAME: admin
+    image: mongo:6
+    ports:
+      - "27018:27017"
+
+  postgres-db:
+    container_name: esante-postgres
+    environment:
+      POSTGRES_DB: esante_cmr
+      POSTGRES_PASSWORD: password
+      POSTGRES_USER: postgres
+    healthcheck:
+      interval: 10s
+      retries: 5
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      timeout: 5s
+    image: postgres:15
+    ports:
+      - "5433:5432"
+
+  # Services backend
+  service-authentification:
+    container_name: esante-auth
+    depends_on:
+      - postgres-db
+    environment:
+      DB_PASSWORD: password
+      DB_URL: jdbc:postgresql://postgres-db:5432/esante_cmr
+      DB_USERNAME: postgres
+      JWT_SECRET: esante-cmr-secret-key-2025
+      SPRING_PROFILES_ACTIVE: docker
+    image: esante-cmr/service-authentification:1.0.0
+
+  service-patient:
+    container_name: esante-patient
+    depends_on:
+      - postgres-db
+      - service-authentification
+    environment:
+      AUTH_SERVICE_URL: http://service-authentification:8081
+      DB_PASSWORD: password
+      DB_URL: jdbc:postgresql://postgres-db:5432/esante_cmr
+      DB_USERNAME: postgres
+      SPRING_PROFILES_ACTIVE: docker
+    image: esante-cmr/service-patient:1.0.0
+
+  service-consultation:
+    container_name: esante-consultation
+    depends_on:
+      - postgres-db
+      - service-patient
+    environment:
+      DB_PASSWORD: password
+      DB_URL: jdbc:postgresql://postgres-db:5432/esante_cmr
+      DB_USERNAME: postgres
+      PATIENT_SERVICE_URL: http://service-patient:8081
+      SPRING_PROFILES_ACTIVE: docker
+    image: esante-cmr/service-consultation:1.0.0
+
+  service-laboratoire:
+    container_name: esante-laboratoire
+    depends_on:
+      - postgres-db
+      - service-consultation
+    environment:
+      CONSULTATION_SERVICE_URL: http://service-consultation:8083
+      DB_PASSWORD: password
+      DB_URL: jdbc:postgresql://postgres-db:5432/esante_cmr
+      DB_USERNAME: postgres
+      SPRING_PROFILES_ACTIVE: docker
+    image: esante-cmr/service-laboratoire:1.0.0
+
+  service-facturation:
+    container_name: esante-facturation
+    depends_on:
+      - postgres-db
+      - service-consultation
+      - service-laboratoire
+    environment:
+      CONSULTATION_SERVICE_URL: http://service-consultation:8083
+      DB_PASSWORD: password
+      DB_URL: jdbc:postgresql://postgres-db:5432/esante_cmr
+      DB_USERNAME: postgres
+      LABORATOIRE_SERVICE_URL: http://service-laboratoire:8085
+      SPRING_PROFILES_ACTIVE: docker
+    image: esante-cmr/service-facturation:1.0.0
+
+  service-notification:
+    container_name: esante-notification
+    depends_on:
+      - mongo-db
+    environment:
+      MONGODB_URI: mongodb://admin:password@mongo-db:27017/esante_notifications
+      SPRING_PROFILES_ACTIVE: docker
+    image: esante-cmr/service-notification:1.0.0
+
+  service-statistique:
+    container_name: esante-statistique
+    depends_on:
+      - mongo-db
+      - service-patient
+      - service-consultation
+    environment:
+      CONSULTATION_SERVICE_URL: http://service-consultation:8083
+      MONGODB_URI: mongodb://admin:password@mongo-db:27017/esante_statistics
+      PATIENT_SERVICE_URL: http://service-patient:8081
+      SPRING_PROFILES_ACTIVE: docker
+    image: esante-cmr/service-statistique:1.0.0
+
+  # Gateway unifiée
+  gateway:
+    container_name: esante-gateway
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./frontend-react/dist:/usr/share/nginx/html
+      - ./nginx-unified.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - service-authentification
+      - service-patient
+      - service-consultation
+      - service-laboratoire
+      - service-facturation
+      - service-notification
+      - service-statistique

@@ -1,0 +1,40 @@
+spring:
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${EMAIL_USERNAME:}
+    password: ${EMAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+# Configuration SMS
+sms:
+  orange:
+    api-key: ${ORANGE_SMS_API_KEY:}
+    sender: eSantéCmr
+  mtn:
+    api-key: ${MTN_SMS_API_KEY:}
+    sender: eSantéCmr
+
+# Templates de messages
+notification:
+  templates:
+    rdv-confirmation: |
+      Bonjour {patientNom}, 
+      Votre rendez-vous est confirmé pour le {dateRdv} à {heureRdv}.
+      Médecin: Dr {medecinNom}
+      Lieu: {lieu}
+      eSantéCmr - Prenez soin de vous
+    rdv-rappel: |
+      Rappel: Rendez-vous demain {dateRdv} à {heureRdv}
+      Médecin: Dr {medecinNom}
+      eSantéCmr
+    resultat-lab: |
+      Bonjour {patientNom},
+      Vos résultats de laboratoire sont disponibles.
+      Connectez-vous à votre espace patient pour les consulter.
+      eSantéCmr

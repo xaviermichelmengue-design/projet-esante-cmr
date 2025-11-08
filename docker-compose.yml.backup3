@@ -1,0 +1,135 @@
+services:
+  # Base de données PostgreSQL
+  postgres-db:
+    image: postgres:15
+    container_name: esante-postgres
+    environment:
+      POSTGRES_DB: esante_cmr
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5433:5432"  # Changé à 5433
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Base de données MongoDB
+  mongo-db:
+    image: mongo:6
+    container_name: esante-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+    ports:
+      - "27018:27017"  # Changé à 27018
+
+  # Service Authentification
+  service-authentification:
+    image: esante-cmr/service-authentification:1.0.0
+    container_name: esante-auth
+    ports:
+      - "8090:8080"  # Changé à 8090
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_URL: jdbc:postgresql://postgres-db:5432/esante_cmr
+      DB_USERNAME: postgres
+      DB_PASSWORD: password
+      JWT_SECRET: esante-cmr-secret-key-2025
+    depends_on:
+      - postgres-db
+
+  # Service Patient
+  service-patient:
+    image: esante-cmr/service-patient:1.0.0
+    container_name: esante-patient
+    ports:
+      - "8091:8081"  # Changé à 8091
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_URL: jdbc:postgresql://postgres-db:5432/esante_cmr
+      DB_USERNAME: postgres
+      DB_PASSWORD: password
+      AUTH_SERVICE_URL: http://service-authentification:8080
+    depends_on:
+      - postgres-db
+      - service-authentification
+
+  # Service Consultation
+  service-consultation:
+    image: esante-cmr/service-consultation:1.0.0
+    container_name: esante-consultation
+    ports:
+      - "8092:8082"  # Changé à 8092
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_URL: jdbc:postgresql://postgres-db:5432/esante_cmr
+      DB_USERNAME: postgres
+      DB_PASSWORD: password
+      PATIENT_SERVICE_URL: http://service-patient:8081
+    depends_on:
+      - postgres-db
+      - service-patient
+
+  # Service Laboratoire
+  service-laboratoire:
+    image: esante-cmr/service-laboratoire:1.0.0
+    container_name: esante-laboratoire
+    ports:
+      - "8093:8083"  # Changé à 8093
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_URL: jdbc:postgresql://postgres-db:5432/esante_cmr
+      DB_USERNAME: postgres
+      DB_PASSWORD: password
+      CONSULTATION_SERVICE_URL: http://service-consultation:8082
+    depends_on:
+      - postgres-db
+      - service-consultation
+
+  # Service Facturation
+  service-facturation:
+    image: esante-cmr/service-facturation:1.0.0
+    container_name: esante-facturation
+    ports:
+      - "8094:8084"  # Changé à 8094
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_URL: jdbc:postgresql://postgres-db:5432/esante_cmr
+      DB_USERNAME: postgres
+      DB_PASSWORD: password
+      CONSULTATION_SERVICE_URL: http://service-consultation:8082
+      LABORATOIRE_SERVICE_URL: http://service-laboratoire:8083
+    depends_on:
+      - postgres-db
+      - service-consultation
+      - service-laboratoire
+
+  # Service Notification
+  service-notification:
+    image: esante-cmr/service-notification:1.0.0
+    container_name: esante-notification
+    ports:
+      - "8095:8085"  # Changé à 8095
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MONGODB_URI: mongodb://admin:password@mongo-db:27017/esante_notifications
+    depends_on:
+      - mongo-db
+
+  # Service Statistique
+  service-statistique:
+    image: esante-cmr/service-statistique:1.0.0
+    container_name: esante-statistique
+    ports:
+      - "8096:8086"  # Changé à 8096
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MONGODB_URI: mongodb://admin:password@mongo-db:27017/esante_statistics
+      PATIENT_SERVICE_URL: http://service-patient:8081
+      CONSULTATION_SERVICE_URL: http://service-consultation:8082
+    depends_on:
+      - mongo-db
+      - service-patient
+      - service-consultation

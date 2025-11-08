@@ -1,0 +1,133 @@
+echo "=== CORRECTION DU FICHIER DOCKER-COMPOSE.YML ==="
+
+# Créer un backup
+cp docker-compose.yml docker-compose.yml.backup_final
+
+# Créer la version corrigée
+cat > docker-compose-fixed.yml << 'EOF'
+services:
+  mongo-db:
+    container_name: esante-mongo
+    environment:
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_ROOT_USERNAME: admin
+    image: mongo:6
+    ports:
+    - 27018:27017
+  postgres-db:
+    container_name: esante-postgres
+    environment:
+      POSTGRES_DB: esante_cmr
+      POSTGRES_PASSWORD: password
+      POSTGRES_USER: postgres
+    healthcheck:
+      interval: 10s
+      retries: 5
+      test:
+      - CMD-SHELL
+      - pg_isready -U postgres
+      timeout: 5s
+    image: postgres:15
+    ports:
+    - 5433:5432
+  service-authentification:
+    container_name: esante-auth
+    depends_on:
+    - postgres-db
+    environment:
+      DB_PASSWORD: password
+      DB_URL: jdbc:postgresql://postgres-db:5432/esante_cmr
+      DB_USERNAME: postgres
+      JWT_SECRET: esante-cmr-secret-key-2025
+      SPRING_PROFILES_ACTIVE: docker
+    image: esante-cmr/service-authentification:1.0.0
+    ports:
+    - 8090:8081
+  service-consultation:
+    container_name: esante-consultation
+    depends_on:
+    - postgres-db
+    - service-patient
+    environment:
+      DB_PASSWORD: password
+      DB_URL: jdbc:postgresql://postgres-db:5432/esante_cmr
+      DB_USERNAME: postgres
+      PATIENT_SERVICE_URL: http://service-patient:8082
+      SPRING_PROFILES_ACTIVE: docker
+    image: esante-cmr/service-consultation:1.0.0
+    ports:
+    - 8092:8083
+  service-facturation:
+    container_name: esante-facturation
+    depends_on:
+    - postgres-db
+    - service-consultation
+    - service-laboratoire
+    environment:
+      CONSULTATION_SERVICE_URL: http://service-consultation:8083
+      DB_PASSWORD: password
+      DB_URL: jdbc:postgresql://postgres-db:5432/esante_cmr
+      DB_USERNAME: postgres
+      LABORATOIRE_SERVICE_URL: http://service-laboratoire:8085
+      SPRING_PROFILES_ACTIVE: docker
+    image: esante-cmr/service-facturation:1.0.0
+    ports:
+    - 8094:8084
+  service-laboratoire:
+    container_name: esante-laboratoire
+    depends_on:
+    - postgres-db
+    - service-consultation
+    environment:
+      CONSULTATION_SERVICE_URL: http://service-consultation:8083
+      DB_PASSWORD: password
+      DB_URL: jdbc:postgresql://postgres-db:5432/esante_cmr
+      DB_USERNAME: postgres
+      SPRING_PROFILES_ACTIVE: docker
+    image: esante-cmr/service-laboratoire:1.0.0
+    ports:
+    - 8093:8085
+  service-notification:
+    container_name: esante-notification
+    depends_on:
+    - mongo-db
+    environment:
+      MONGODB_URI: mongodb://admin:password@mongo-db:27017/esante_notifications
+      SPRING_PROFILES_ACTIVE: docker
+    image: esante-cmr/service-notification:1.0.0
+    ports:
+    - 8095:8086
+  service-patient:
+    container_name: esante-patient
+    depends_on:
+    - postgres-db
+    - service-authentification
+    environment:
+      AUTH_SERVICE_URL: http://service-authentification:8081
+      DB_PASSWORD: password
+      DB_URL: jdbc:postgresql://postgres-db:5432/esante_cmr
+      DB_USERNAME: postgres
+      SPRING_PROFILES_ACTIVE: docker
+    image: esante-cmr/service-patient:1.0.0
+    ports:
+    - 8091:8082
+  service-statistique:
+    container_name: esante-statistique
+    depends_on:
+    - mongo-db
+    - service-patient
+    - service-consultation
+    environment:
+      CONSULTATION_SERVICE_URL: http://service-consultation:8083
+      MONGODB_URI: mongodb://admin:password@mongo-db:27017/esante_statistics
+      PATIENT_SERVICE_URL: http://service-patient:8082
+      SPRING_PROFILES_ACTIVE: docker
+    image: esante-cmr/service-statistique:1.0.0
+    ports:
+    - 8096:8087
+EOF
+
+# Remplacer l'ancien fichier par le corrigé
+mv docker-compose-fixed.yml docker-compose.yml
+
+echo "✅ Fichier docker-compose.yml corrigé avec succès!"

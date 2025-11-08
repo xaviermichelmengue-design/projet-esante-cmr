@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  frontend:
+    image: nginx:alpine
+    ports:
+      - "3000:80"
+    volumes:
+      - ./build:/usr/share/nginx/html
+    networks:
+      - esante-network
+    depends_on:
+      - api-gateway
+
+networks:
+  esante-network:
+    external: true

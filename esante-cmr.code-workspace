@@ -1,0 +1,17 @@
+{
+  "folders": [
+    {"name": "📁 Projet eSantéCmr", "path": "."},
+    {"name": "🔐 Authentification", "path": "./service-authentification"},
+    {"name": "🏥 Patient", "path": "./service-patient"},
+    {"name": "🩺 Consultation", "path": "./service-consultation"},
+    {"name": "💰 Facturation", "path": "./service-facturation"},
+    {"name": "🔬 Laboratoire", "path": "./service-laboratoire"},
+    {"name": "📧 Notification", "path": "./service-notification"},
+    {"name": "📊 Statistique", "path": "./service-statistique"}
+  ],
+  "settings": {
+    "java.compile.nullAnalysis.mode": "automatic",
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "spring-boot.dashboards.enableNativeSupport": true
+  }
+}
