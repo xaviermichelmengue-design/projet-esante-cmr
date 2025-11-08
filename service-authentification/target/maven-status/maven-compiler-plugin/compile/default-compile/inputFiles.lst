@@ -1,2 +1,2 @@
-/home/michel/projet-esante-cmr/service-authentification/src/main/java/com/esante/cmr/authentification/controller/AuthController.java
-/home/michel/projet-esante-cmr/service-authentification/src/main/java/com/esante/cmr/authentification/AuthentificationApplication.java
+/app/service-authentification/src/main/java/com/esante/cmr/authentification/controller/AuthController.java
+/app/service-authentification/src/main/java/com/esante/cmr/authentification/AuthentificationApplication.java
