@@ -1,2 +1,2 @@
-/home/michel/projet-esante-cmr/service-patient/src/main/java/com/esante/cmr/patient/PatientApplication.java
-/home/michel/projet-esante-cmr/service-patient/src/main/java/com/esante/cmr/patient/controller/PatientController.java
+/app/service-patient/src/main/java/com/esante/cmr/patient/controller/PatientController.java
+/app/service-patient/src/main/java/com/esante/cmr/patient/PatientApplication.java
